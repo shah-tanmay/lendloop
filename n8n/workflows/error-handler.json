@@ -1,0 +1,54 @@
+{
+  "id": "lendloop-error-handler",
+  "name": "LendLoop error handler",
+  "active": false,
+  "nodes": [
+    {
+      "id": "error-trigger",
+      "name": "Error trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "report-error",
+      "name": "Log or alert failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "const item = $input.first().json;\nconst execution = item.execution ?? {};\nconst workflow = item.workflow ?? {};\nconst message = execution.error?.message || \"unknown failure\";\nconst text = `LendLoop automation failed in ${workflow.name || \"unknown workflow\"}: ${message}`;\nconsole.error(text);\nconst alertUrl = $env.LENDLOOP_ERROR_ALERT_URL || \"\";\nif (alertUrl) {\n  const response = await fetch(alertUrl, {\n    method: \"POST\",\n    headers: { \"content-type\": \"application/json\" },\n    body: JSON.stringify({ text, content: text }),\n  });\n  if (!response.ok) throw new Error(`Error alert failed with HTTP ${response.status}`);\n}\nreturn [{ json: { alerted: Boolean(alertUrl), text } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Error trigger": {
+      "main": [
+        [
+          {
+            "node": "Log or alert failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
